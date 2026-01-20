@@ -70,27 +70,52 @@ const AmenityBadge = ({ icon: Icon, name }) => (
 );
 
 const HotelCard = ({ hotel, isCompact }) => {
+  // Use original image if available, fall back to thumbnail, then placeholder
+  const imageUrl = hotel.originalImage || hotel.image || hotel.thumbnail || `https://picsum.photos/seed/${hotel.id}/400/300`;
+
+  const handleViewDeal = () => {
+    if (hotel.link) {
+      window.open(hotel.link, '_blank', 'noopener,noreferrer');
+    }
+  };
+
   if (isCompact) {
     return (
-      <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-colors cursor-pointer">
+      <div
+        className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-colors cursor-pointer"
+        onClick={handleViewDeal}
+      >
         <div className="flex items-center gap-3">
-          <div className="w-16 h-12 bg-gray-200 rounded overflow-hidden">
-            <img src={hotel.image} alt={hotel.name} className="w-full h-full object-cover" />
+          <div className="w-16 h-12 bg-gray-200 rounded overflow-hidden flex-shrink-0">
+            <img
+              src={imageUrl}
+              alt={hotel.name}
+              className="w-full h-full object-cover"
+              onError={(e) => { e.target.src = `https://picsum.photos/seed/${hotel.id}/400/300`; }}
+            />
           </div>
           <div>
             <h4 className="font-medium text-gray-900 text-sm">{hotel.name}</h4>
             <div className="flex items-center gap-2 text-xs text-gray-500">
-              <span className="flex items-center gap-0.5">
-                <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                {hotel.rating}
-              </span>
-              <span>({hotel.reviews} reviews)</span>
+              {hotel.rating > 0 && (
+                <span className="flex items-center gap-0.5">
+                  <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                  {hotel.rating.toFixed(1)}
+                </span>
+              )}
+              {hotel.reviews > 0 && <span>({hotel.reviews} reviews)</span>}
+              {hotel.bookingSource && (
+                <span className="text-blue-600">via {hotel.bookingSource}</span>
+              )}
             </div>
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-lg font-bold text-gray-900">${hotel.price}</div>
-          <div className="text-xs text-gray-500">/night</div>
+        <div className="text-right flex items-center gap-2">
+          <div>
+            <div className="text-lg font-bold text-gray-900">${hotel.price}</div>
+            <div className="text-xs text-gray-500">/night</div>
+          </div>
+          <ExternalLink className="w-4 h-4 text-gray-400" />
         </div>
       </div>
     );
@@ -100,44 +125,95 @@ const HotelCard = ({ hotel, isCompact }) => {
     <div className="border border-gray-200 rounded-xl overflow-hidden hover:shadow-lg transition-shadow">
       {/* Image */}
       <div className="h-40 bg-gray-200 relative">
-        <img src={hotel.image} alt={hotel.name} className="w-full h-full object-cover" />
+        <img
+          src={imageUrl}
+          alt={hotel.name}
+          className="w-full h-full object-cover"
+          onError={(e) => { e.target.src = `https://picsum.photos/seed/${hotel.id}/400/300`; }}
+        />
         <div className="absolute top-2 right-2 bg-white px-2 py-1 rounded-lg shadow text-sm font-bold">
           ${hotel.price}<span className="text-xs text-gray-500 font-normal">/night</span>
         </div>
+        {hotel.type && (
+          <div className="absolute top-2 left-2 bg-black/70 text-white px-2 py-0.5 rounded text-xs">
+            {hotel.type}
+          </div>
+        )}
+        {hotel.isReal && (
+          <div className="absolute bottom-2 left-2 bg-green-500 text-white px-2 py-0.5 rounded text-xs flex items-center gap-1">
+            <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse"></span>
+            Live
+          </div>
+        )}
       </div>
 
       {/* Content */}
       <div className="p-4">
         <div className="flex justify-between items-start mb-2">
-          <h4 className="font-semibold text-gray-900">{hotel.name}</h4>
-          <div className="flex items-center gap-1 bg-green-100 px-2 py-0.5 rounded text-green-700 text-sm">
-            <Star className="w-3 h-3 fill-current" />
-            {hotel.rating}
-          </div>
+          <h4 className="font-semibold text-gray-900 line-clamp-1">{hotel.name}</h4>
+          {hotel.rating > 0 && (
+            <div className="flex items-center gap-1 bg-green-100 px-2 py-0.5 rounded text-green-700 text-sm flex-shrink-0">
+              <Star className="w-3 h-3 fill-current" />
+              {hotel.rating.toFixed(1)}
+            </div>
+          )}
         </div>
 
-        <div className="flex items-center gap-1 text-xs text-gray-500 mb-3">
-          <MapPin className="w-3 h-3" />
-          {hotel.distance}
-          <span className="mx-1">•</span>
-          <ThumbsUp className="w-3 h-3" />
-          {hotel.reviews} reviews
+        <div className="flex items-center gap-1 text-xs text-gray-500 mb-3 flex-wrap">
+          {hotel.distance && (
+            <>
+              <MapPin className="w-3 h-3" />
+              {hotel.distance}
+              <span className="mx-1">•</span>
+            </>
+          )}
+          {hotel.reviews > 0 && (
+            <>
+              <ThumbsUp className="w-3 h-3" />
+              {hotel.reviews} reviews
+            </>
+          )}
+          {hotel.bookingSource && (
+            <>
+              <span className="mx-1">•</span>
+              <span className="text-blue-600">via {hotel.bookingSource}</span>
+            </>
+          )}
         </div>
+
+        {/* Essential Info (for vacation rentals) */}
+        {hotel.essentialInfo && hotel.essentialInfo.length > 0 && (
+          <div className="flex flex-wrap gap-1 mb-2">
+            {hotel.essentialInfo.slice(0, 3).map((info, i) => (
+              <span key={i} className="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded">
+                {info}
+              </span>
+            ))}
+          </div>
+        )}
 
         {/* Amenities */}
         <div className="flex flex-wrap gap-1 mb-3">
-          {hotel.amenities.map((amenity, i) => (
-            <AmenityBadge key={i} icon={amenity.icon} name={amenity.name} />
+          {hotel.amenities.slice(0, 4).map((amenity, i) => (
+            <AmenityBadge key={i} icon={amenity.icon || Wifi} name={typeof amenity === 'string' ? amenity : amenity.name} />
           ))}
+          {hotel.amenities.length > 4 && (
+            <span className="text-xs text-gray-400">+{hotel.amenities.length - 4} more</span>
+          )}
         </div>
 
-        {/* Value Score */}
+        {/* Action Row */}
         <div className="flex items-center justify-between pt-3 border-t border-gray-100">
           <div className="text-xs text-gray-500">
-            Value Score: <span className="font-medium text-gray-700">{hotel.valueScore}</span>
+            {hotel.valueScore > 0 && (
+              <>Value Score: <span className="font-medium text-gray-700">{hotel.valueScore}</span></>
+            )}
           </div>
-          <button className="flex items-center gap-1 text-blue-600 text-sm font-medium hover:text-blue-800">
-            View Deal <ExternalLink className="w-3 h-3" />
+          <button
+            onClick={handleViewDeal}
+            className="flex items-center gap-1 text-blue-600 text-sm font-medium hover:text-blue-800 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition-colors"
+          >
+            Book Now <ExternalLink className="w-3 h-3" />
           </button>
         </div>
       </div>
@@ -151,10 +227,37 @@ export default function HotelDetailModal({ isOpen, onClose, city, starRating, pr
   const [viewMode, setViewMode] = useState('grid'); // 'grid', 'list'
   const [priceFilter, setPriceFilter] = useState([0, 1000]);
 
-  // Generate mock hotels
+  // Only show REAL hotels from the API - never fake data
   const hotels = useMemo(() => {
     if (!city || !starRating || !priceData) return [];
-    return generateMockHotels(city, starRating, priceData.avgPrice);
+
+    // Only use real hotel data from the API
+    if (priceData.hotels && priceData.hotels.length > 0) {
+      return priceData.hotels.map((hotel, index) => ({
+        id: `${city}-${starRating}-${index}`,
+        name: hotel.name,
+        price: hotel.price,
+        rating: hotel.rating || 0,
+        reviews: hotel.reviews || 0,
+        amenities: (hotel.amenities || []).slice(0, 8),
+        valueScore: hotel.rating && hotel.price ? Math.round((hotel.rating / (hotel.price / 100)) * 100) / 100 : 0,
+        distance: hotel.nearbyPlaces?.[0] ? `Near ${hotel.nearbyPlaces[0].name}` : null,
+        image: hotel.thumbnail,
+        thumbnail: hotel.thumbnail,
+        originalImage: hotel.originalImage,
+        link: hotel.link,
+        bookingSource: hotel.bookingSource,
+        bookingLogo: hotel.bookingLogo,
+        type: hotel.type,
+        checkInTime: hotel.checkInTime,
+        checkOutTime: hotel.checkOutTime,
+        essentialInfo: hotel.essentialInfo,
+        isReal: true
+      }));
+    }
+
+    // No fake data - return empty array if no real hotels
+    return [];
   }, [city, starRating, priceData]);
 
   // Sort and filter hotels
@@ -196,8 +299,8 @@ export default function HotelDetailModal({ isOpen, onClose, city, starRating, pr
     }
   };
 
-  const minPrice = Math.min(...hotels.map(h => h.price));
-  const maxPrice = Math.max(...hotels.map(h => h.price));
+  const minPrice = hotels.length > 0 ? Math.min(...hotels.map(h => h.price)) : 0;
+  const maxPrice = hotels.length > 0 ? Math.max(...hotels.map(h => h.price)) : 0;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
@@ -284,7 +387,15 @@ export default function HotelDetailModal({ isOpen, onClose, city, starRating, pr
 
         {/* Hotel List */}
         <div className="flex-1 overflow-y-auto p-6">
-          {viewMode === 'grid' ? (
+          {displayedHotels.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-64 text-center">
+              <MapPin className="w-12 h-12 text-gray-300 mb-4" />
+              <h3 className="text-lg font-medium text-gray-700 mb-2">No live hotel data</h3>
+              <p className="text-gray-500 text-sm max-w-md">
+                Click "Fetch Live Prices" on the dashboard to load real hotels from Google Hotels with actual photos and booking links.
+              </p>
+            </div>
+          ) : viewMode === 'grid' ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {displayedHotels.map(hotel => (
                 <HotelCard key={hotel.id} hotel={hotel} isCompact={false} />
@@ -302,7 +413,14 @@ export default function HotelDetailModal({ isOpen, onClose, city, starRating, pr
         {/* Footer */}
         <div className="px-6 py-3 border-t border-gray-200 bg-gray-50 flex items-center justify-between">
           <p className="text-xs text-gray-500">
-            Prices shown are estimates. Click "View Deal" to see actual rates on booking sites.
+            {hotels.length > 0 && hotels[0]?.isReal ? (
+              <span className="flex items-center gap-1">
+                <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                Live prices from Google Hotels. Click "Book Now" to view on hotel website.
+              </span>
+            ) : (
+              'No live data. Click "Fetch Live Prices" on dashboard first.'
+            )}
           </p>
           <button
             onClick={onClose}
